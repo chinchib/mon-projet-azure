@@ -15,7 +15,7 @@ module.exports = async function (context, req) {
       expiresOn: new Date(Date.now() + 3600 * 1000)
     });
     // Depuis Docker, on remet une adresse utilisable par le navigateur
-    context.res = { status: 200, body: { url: url.replace('host.docker.internal', '127.0.0.1') } };
+    context.res = { status: 200, body: { url: url.replace('host.docker.internal', '127.0.0.1').replace('//azurite:', '//127.0.0.1:') } };
   } catch (err) {
     context.res = { status: 500, body: { erreur: err.message } };
   }
