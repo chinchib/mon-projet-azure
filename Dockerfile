@@ -9,5 +9,6 @@ COPY api/package*.json ./
 RUN npm install --omit=dev
 # Puis le code
 COPY api/ ./
+COPY frontend/ ./frontend/
 EXPOSE 7071
 CMD ["/opt/startup/start_nonappservice.sh"]

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Mon stockage cloud</title>
+<style>body{font-family:sans-serif;max-width:600px;margin:40px auto}li{margin:8px 0}button{margin-left:6px}</style>
+</head>
+<body>
+<h1>Mon stockage cloud</h1>
+<input type="file" id="fichier"> <button id="envoyer">Upload</button>
+<button id="actualiser">Lister</button>
+<p id="message"></p>
+<ul id="liste"></ul>
+<script>
+const message = t => document.getElementById('message').textContent = t;
+const q = nom => '?filename=' + encodeURIComponent(nom);
+
+async function lister() {
+  const data = await (await fetch('/api/list')).json();
+  if (data.erreur) return message(data.erreur);
+  const liste = document.getElementById('liste');
+  liste.innerHTML = '';
+  for (const f of data.fichiers) {
+    const li = document.createElement('li');
+    li.textContent = f.nom + ' (' + f.taille + ' octets)';
+    bouton(li, 'Télécharger', () => location.href = '/api/download' + q(f.nom));
+    bouton(li, 'Partager', async () => {
+      const r = await (await fetch('/api/sas' + q(f.nom))).json();
+      r.url ? prompt('Lien valable 1 heure :', r.url) : message(r.erreur);
+    });
+    bouton(li, 'Supprimer', async () => {
+      const r = await (await fetch('/api/delete' + q(f.nom), { method: 'DELETE' })).json();
+      message(r.message || r.erreur);
+      lister();
+    });
+    liste.appendChild(li);
+  }
+}
+
+function bouton(parent, texte, action) {
+  const b = document.createElement('button');
+  b.textContent = texte;
+  b.onclick = action;
+  parent.appendChild(b);
+}
+
+
+document.getElementById('envoyer').onclick = async () => {
+  const f = document.getElementById('fichier').files[0];
+  if (!f) return message('Choisissez un fichier');
+  const form = new FormData();
+  form.append('file', f);
+  const r = await (await fetch('/api/upload' + q(f.name), { method: 'POST', body: form })).json();
+  message(r.message || r.erreur);
+  lister();
+};
+document.getElementById('actualiser').onclick = lister;
+lister();
+</script>
+</body>
+</html>
